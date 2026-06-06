@@ -112,6 +112,8 @@ export interface Dish {
   fatPer100g: number;
   fiberPer100g: number;
   servingSizeG: number;
+  displayServingLabel?: string | null;
+  displayServingGrams?: number | null;
   prepTimeMinutes: number;
   cookTimeMinutes: number;
   difficultyLevel: 'easy' | 'medium' | 'hard';
@@ -167,6 +169,8 @@ export interface UpdateDishMetadataRequest {
   sourceName?: string | null;
   sourceUrl?: string | null;
   imageUrl?: string | null;
+  displayServingLabel?: string | null;
+  displayServingGrams?: number | null;
 }
 
 export interface UpdateDishIngredientItemRequest {
@@ -201,6 +205,8 @@ export interface DishRecipeResponse {
   id: string;
   name: string;
   servingSizeG: number;
+  displayServingLabel?: string | null;
+  displayServingGrams?: number | null;
   prepTimeMinutes: number;
   cookTimeMinutes: number;
   difficultyLevel: 'easy' | 'medium' | 'hard';
@@ -229,6 +235,8 @@ export interface PantryDishSuggestion {
   fatG: number;
   fiberG: number;
   servingSizeG: number;
+  displayServingLabel?: string | null;
+  displayServingGrams?: number | null;
   matchScore: number;
   matchedIngredients: string[];
   missingIngredients: string[];
@@ -278,6 +286,8 @@ export interface MealPlanItem {
   dishName: string;
   dishCategory: string;
   portionSizeG: number;
+  displayServingLabel?: string | null;
+  displayServingGrams?: number | null;
   calories: number;
   proteinG: number;
   carbsG: number;

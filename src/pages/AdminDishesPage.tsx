@@ -111,7 +111,9 @@ export const AdminDishesPage: React.FC = () => {
       isFeatured: dish.isFeatured,
       sourceName: dish.sourceName ?? '',
       sourceUrl: dish.sourceUrl ?? '',
-      imageUrl: dish.imageUrl ?? ''
+      imageUrl: dish.imageUrl ?? '',
+      displayServingLabel: dish.displayServingLabel ?? '',
+      displayServingGrams: dish.displayServingGrams ?? undefined
     });
   };
 
@@ -179,7 +181,9 @@ export const AdminDishesPage: React.FC = () => {
       isFeatured: metadataDraft.isFeatured,
       sourceName: metadataDraft.sourceName?.trim() || null,
       sourceUrl: metadataDraft.sourceUrl?.trim() || null,
-      imageUrl: metadataDraft.imageUrl?.trim() || null
+      imageUrl: metadataDraft.imageUrl?.trim() || null,
+      displayServingLabel: metadataDraft.displayServingLabel?.trim() || null,
+      displayServingGrams: metadataDraft.displayServingGrams || null
     };
 
     try {
@@ -353,7 +357,8 @@ export const AdminDishesPage: React.FC = () => {
                   </td>
                   <td>
                     <span>{Math.round(dish.caloriesPer100g)} kcal/100g</span>
-                    <small>{dish.servingSizeG}g/khẩu phần</small>
+                    <small>{dish.displayServingLabel || `${dish.servingSizeG}g/khẩu phần`}</small>
+                    {dish.displayServingGrams ? <small>~{dish.displayServingGrams}g</small> : null}
                   </td>
                   <td>
                     <Badge variant={dish.isActive ? 'success' : 'danger'}>{dish.isActive ? 'Đang bật' : 'Đang tắt'}</Badge>
@@ -476,6 +481,29 @@ export const AdminDishesPage: React.FC = () => {
               <label className="admin-field admin-check-field">
                 <input type="checkbox" checked={metadataDraft.isFeatured ?? false} onChange={(event) => setMetadataDraft((draft) => ({ ...draft, isFeatured: event.target.checked }))} />
                 <span>Món nổi bật</span>
+              </label>
+            </div>
+            <div className="admin-form-grid">
+              <label className="admin-field">
+                <span>Khẩu phần hiển thị</span>
+                <input
+                  value={metadataDraft.displayServingLabel ?? ''}
+                  onChange={(event) => setMetadataDraft((draft) => ({ ...draft, displayServingLabel: event.target.value }))}
+                  placeholder="Ví dụ: 1 bát nhỏ, 1 tô vừa, 1 phần"
+                />
+              </label>
+              <label className="admin-field">
+                <span>Gram tương đương</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={metadataDraft.displayServingGrams ?? ''}
+                  onChange={(event) => setMetadataDraft((draft) => ({
+                    ...draft,
+                    displayServingGrams: event.target.value ? Number(event.target.value) : undefined
+                  }))}
+                  placeholder="Ví dụ: 179"
+                />
               </label>
             </div>
             <label className="admin-field">

@@ -14,6 +14,7 @@ import { DishThumbnail, DishImagePlaceholder } from '../components/ui/DishImageP
 import { ImagePreviewModal } from '../components/ui/ImagePreviewModal';
 import { dishCategoryLabels, difficultyLabels, mealTypeLabels } from '../utils/labels';
 import { formatDayName, formatNumber } from '../utils/format';
+import { servingGramNote, servingLabel } from '../utils/servingDisplay';
 
 type ConfirmAction =
   | { type: 'plan'; id: string }
@@ -26,6 +27,8 @@ const mealTimes: Record<string, string> = {
   snack: '15:30',
   dinner: '19:00'
 };
+
+const portionMultiplierOptions = [0.75, 1, 1.25, 1.5];
 
 const personalizationLabels: Record<string, string> = {
   calorie_target: 'Mục tiêu calo',
@@ -77,7 +80,7 @@ export const MealPlanPage: React.FC = () => {
   const [aiLoading, setAiLoading] = useState(false);
 
   const [editingPortionItemId, setEditingPortionItemId] = useState<string | null>(null);
-  const [portionInput, setPortionInput] = useState(0);
+  const [portionMultiplier, setPortionMultiplier] = useState(1);
 
   const loadData = async (selectId?: string) => {
     setLoading(true);
@@ -250,10 +253,11 @@ export const MealPlanPage: React.FC = () => {
   };
 
   const savePortion = async (planId: string, item: MealPlanItem) => {
-    if (portionInput <= 0) return;
+    if (portionMultiplier <= 0) return;
+    const portionSizeG = Math.max(1, Math.round(getPortionBaseGrams(item) * portionMultiplier));
     setSaving(true);
     try {
-      setSelectedPlan(await apiClient.updateMealPlanItem(planId, item.id, { portionSizeG: portionInput }));
+      setSelectedPlan(await apiClient.updateMealPlanItem(planId, item.id, { portionSizeG }));
       setEditingPortionItemId(null);
       setToast({ tone: 'success', message: 'Đã cập nhật khẩu phần.' });
     } catch (err: any) {
@@ -582,14 +586,21 @@ export const MealPlanPage: React.FC = () => {
                               <div className="dish-info-middle">
                                 {editingPortionItemId === item.id ? (
                                   <div className="portion-editor-inline" onClick={(e) => e.stopPropagation()}>
-                                    <input 
-                                      className="np-input portion-input-sm" 
-                                      type="number" 
-                                      value={portionInput} 
-                                      onChange={(event) => setPortionInput(Number(event.target.value))} 
-                                      min={1}
-                                    />
-                                    <span className="portion-unit">g</span>
+                                    <select
+                                      className="np-input portion-input-sm"
+                                      value={portionMultiplier}
+                                      onChange={(event) => setPortionMultiplier(Number(event.target.value))}
+                                      aria-label="Chọn mức khẩu phần"
+                                    >
+                                      {portionMultiplierOptions.map((option) => (
+                                        <option key={option} value={option}>
+                                          {formatPortionMultiplierLabel(option)}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <span className="portion-unit">
+                                      {servingGramNote({ ...item, portionSizeG: Math.round(getPortionBaseGrams(item) * portionMultiplier) })}
+                                    </span>
                                     <button 
                                       type="button" 
                                       className="portion-save-btn" 
@@ -611,10 +622,10 @@ export const MealPlanPage: React.FC = () => {
                                   <button 
                                     type="button" 
                                     className="portion-display-btn" 
-                                    onClick={() => { setEditingPortionItemId(item.id); setPortionInput(item.portionSizeG); }}
+                                    onClick={() => { setEditingPortionItemId(item.id); setPortionMultiplier(getCurrentPortionMultiplier(item)); }}
                                     title="Sửa khẩu phần"
                                   >
-                                    <span>{item.portionSizeG}g</span>
+                                    <span>{servingLabel(item)}</span>
                                     <span className="divider-dot">·</span>
                                     <span className="kcal-text">{formatNumber(item.calories)} kcal</span>
                                     <Edit2 size={11} className="edit-icon-subtle" />
@@ -727,6 +738,11 @@ export const MealPlanPage: React.FC = () => {
                   </div>
                 </div>
                 <InlineNotice title="Vì sao hợp:">{recipeContext.explanation || 'Món này được chọn theo mục tiêu và khẩu phần hiện tại.'}</InlineNotice>
+                <div className="dish-detail__stats">
+                  <span><strong>{servingLabel(recipeContext)}</strong> khẩu phần</span>
+                  {servingGramNote(recipeContext) && <span>{servingGramNote(recipeContext)}</span>}
+                  <span><strong>{formatNumber(recipeContext.calories)}</strong> kcal</span>
+                </div>
                 <div>
                   <Button variant="outline" size="sm" onClick={explainCurrentRecipeWithAi} disabled={aiLoading}>
                     {aiLoading ? 'AI đang giải thích...' : 'Giải thích bằng AI'}
@@ -870,3 +886,23 @@ function formatInputDate(dateValue: string) {
   return new Date(`${dateValue}T00:00:00`).toLocaleDateString('vi-VN');
 }
 
+function getPortionBaseGrams(item: MealPlanItem) {
+  return item.displayServingGrams || item.portionSizeG || 1;
+}
+
+function getCurrentPortionMultiplier(item: MealPlanItem) {
+  const base = getPortionBaseGrams(item);
+  const rawMultiplier = item.portionSizeG / base;
+  const nearest = portionMultiplierOptions.reduce((best, option) =>
+    Math.abs(option - rawMultiplier) < Math.abs(best - rawMultiplier) ? option : best
+  );
+  return nearest;
+}
+
+function formatPortionMultiplierLabel(multiplier: number) {
+  if (multiplier === 0.75) return 'Ít hơn';
+  if (multiplier === 1) return 'Vừa đủ';
+  if (multiplier === 1.25) return 'Nhiều hơn';
+  if (multiplier === 1.5) return 'Rất nhiều';
+  return `${multiplier} phần`;
+}

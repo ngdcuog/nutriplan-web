@@ -11,6 +11,7 @@ import { DishThumbnail, DishImagePlaceholder } from '../components/ui/DishImageP
 import { ImagePreviewModal } from '../components/ui/ImagePreviewModal';
 import { dishCategoryLabels, difficultyLabels, goalLabels, mealTypeLabels } from '../utils/labels';
 import { formatNumber } from '../utils/format';
+import { servingGramNote, servingLabel, servingWithCalories } from '../utils/servingDisplay';
 
 const mealTimes: Record<string, string> = {
   breakfast: '07:00',
@@ -98,8 +99,8 @@ export const DashboardPage: React.FC = () => {
 
   const todayDay = useMemo(() => {
     if (todayRecommendation?.day) return todayRecommendation.day;
-    return activePlan?.days?.[0] || null;
-  }, [activePlan, todayRecommendation]);
+    return null;
+  }, [todayRecommendation]);
 
   const hasPremium = Boolean(entitlements?.hasPremium);
   const mealPlanGenerateEntitlement = entitlements?.features.find((feature) => feature.featureCode === 'meal_plan_generate');
@@ -433,7 +434,7 @@ export const DashboardPage: React.FC = () => {
                             </div>
 
                             <div className="dish-info-middle">
-                              <span>{item.portionSizeG}g · {formatNumber(item.calories)} kcal</span>
+                              <span>{servingWithCalories(item, formatNumber)}</span>
                             </div>
 
                             <div className="dish-actions-right">
@@ -551,7 +552,8 @@ export const DashboardPage: React.FC = () => {
 
                 <div className="dish-detail__stats">
                   <span><strong>{formatNumber(recipeContext.calories)}</strong> kcal</span>
-                  <span><strong>{recipeContext.portionSizeG}g</strong> khẩu phần</span>
+                  <span><strong>{servingLabel(recipeContext)}</strong> khẩu phần</span>
+                  {servingGramNote(recipeContext) && <span>{servingGramNote(recipeContext)}</span>}
                   <span><Clock3 size={14} /> {(recipeData.prepTimeMinutes || 0) + (recipeData.cookTimeMinutes || 0)} phút</span>
                 </div>
 
