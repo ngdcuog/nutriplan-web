@@ -20,6 +20,18 @@ const mealTimes: Record<string, string> = {
   dinner: '19:00'
 };
 
+const isMealPlanQuotaMessage = (message?: string | null) => {
+  if (!message) return false;
+
+  const normalized = message.toLowerCase();
+  return (
+    normalized.includes('3 lượt tạo thực đơn miễn phí') ||
+    normalized.includes('free meal plan') ||
+    normalized.includes('nâng cấp premium') ||
+    normalized.includes('upgrade premium')
+  );
+};
+
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const [activePlan, setActivePlan] = useState<MealPlan | null>(null);
@@ -104,6 +116,7 @@ export const DashboardPage: React.FC = () => {
 
   const hasPremium = Boolean(entitlements?.hasPremium);
   const mealPlanGenerateEntitlement = entitlements?.features.find((feature) => feature.featureCode === 'meal_plan_generate');
+  const isQuotaBlocked = isMealPlanQuotaMessage(error);
 
   const generatePlan = async (days: 3 | 7 = 3) => {
     if (days === 7 && !hasPremium) {
@@ -249,20 +262,26 @@ export const DashboardPage: React.FC = () => {
 
 
   if (loading) return <LoadingState message="Đang chuẩn bị gợi ý hôm nay..." />;
-  if (error) return <ErrorState message={error} onRetry={loadDashboardData} />;
+  if (error && !isQuotaBlocked) return <ErrorState message={error} onRetry={loadDashboardData} />;
 
   if (!activePlan || !todayDay) {
     return (
       <div className="today-empty-centered">
-        <Card className="today-empty-card-simple">
+        <Card className={`today-empty-card-simple${isQuotaBlocked ? ' is-quota-blocked' : ''}`}>
           <Badge variant="mint" className="badge-center">NutriPlan</Badge>
-          <h2>Thiết lập thực đơn hôm nay</h2>
+          <h2>{isQuotaBlocked ? 'Bạn đã dùng hết lượt tạo thực đơn miễn phí' : 'Thiết lập thực đơn hôm nay'}</h2>
           <p>
-            NutriPlan giúp bạn thiết kế thực đơn lành mạnh dựa trên chỉ số cơ thể, mục tiêu sức khỏe và sở thích ẩm thực cá nhân. 
-            Bạn chưa có thực đơn nào hoạt động cho hôm nay.
+            {isQuotaBlocked
+              ? 'Gói Free gồm 3 kế hoạch 3 ngày mỗi tháng. Bạn vẫn có thể xem và sử dụng các thực đơn đã tạo, hoặc nâng cấp Premium để tiếp tục tạo kế hoạch mới.'
+              : 'NutriPlan giúp bạn thiết kế thực đơn lành mạnh dựa trên chỉ số cơ thể, mục tiêu sức khỏe và sở thích ẩm thực cá nhân. Bạn chưa có thực đơn nào hoạt động cho hôm nay.'}
           </p>
 
-          {profile ? (
+          {isQuotaBlocked ? (
+            <div className="today-empty-quota-box">
+              <span className="profile-box-title">Quyền lợi Premium:</span>
+              <p>Tạo thực đơn 3 ngày hoặc 7 ngày, dùng quota cao hơn mỗi tháng, tạo danh sách đi chợ và sử dụng AI Coach nhiều hơn.</p>
+            </div>
+          ) : profile ? (
             <div className="today-empty-profile-box">
               <span className="profile-box-title">Thông tin hồ sơ sức khỏe:</span>
               <p>
@@ -277,16 +296,34 @@ export const DashboardPage: React.FC = () => {
           )}
 
           <div className="today-empty-actions-simple">
-            <Button type="button" variant="primary" disabled={generating || !profile} onClick={() => generatePlan(3)} className="btn-pill">
-              <Sparkles size={16} />
-              {generating ? 'Đang tạo thực đơn...' : 'Tạo kế hoạch 3 ngày'}
-            </Button>
-            
-            <Link to="/pantry" style={{ textDecoration: 'none' }}>
-              <Button type="button" variant="outline" className="btn-pill">
-                Có gì nấu nấy
-              </Button>
-            </Link>
+            {isQuotaBlocked ? (
+              <>
+                <Link to="/pricing" style={{ textDecoration: 'none' }}>
+                  <Button type="button" variant="primary" className="btn-pill">
+                    <Sparkles size={16} />
+                    Nâng cấp Premium
+                  </Button>
+                </Link>
+                <Link to="/meal-plan" style={{ textDecoration: 'none' }}>
+                  <Button type="button" variant="outline" className="btn-pill">
+                    Xem thực đơn đã tạo
+                  </Button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Button type="button" variant="primary" disabled={generating || !profile} onClick={() => generatePlan(3)} className="btn-pill">
+                  <Sparkles size={16} />
+                  {generating ? 'Đang tạo thực đơn...' : 'Tạo kế hoạch 3 ngày'}
+                </Button>
+
+                <Link to="/pantry" style={{ textDecoration: 'none' }}>
+                  <Button type="button" variant="outline" className="btn-pill">
+                    Có gì nấu nấy
+                  </Button>
+                </Link>
+              </>
+            )}
             
             {!profile && (
               <Link to="/profile" style={{ textDecoration: 'none' }}>
