@@ -19,6 +19,7 @@ import { ResetPasswordPage } from '../pages/ResetPasswordPage';
 import { VerifyEmailPage } from '../pages/VerifyEmailPage';
 import { OnboardingPage } from '../pages/OnboardingPage';
 import { LandingPage } from '../pages/LandingPage';
+import { PrivacyPolicyPage } from '../pages/PrivacyPolicyPage';
 import { AuthProvider } from '../auth/AuthContext';
 import { AdminRoute, GuestRoute, OnboardingRoute, ProtectedRoute } from '../auth/RouteGuards';
 
@@ -32,6 +33,7 @@ export const App: React.FC = () => {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/auth/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
           <Route path="/auth/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
           <Route path="/auth/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />

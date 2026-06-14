@@ -390,6 +390,7 @@ export const LandingPage: React.FC = () => {
             <a href="#tinh-nang">Tính năng</a>
             <a href="#cach-hoat-dong">Cách hoạt động</a>
             <a href="/pricing">Bảng giá</a>
+            <a href="/privacy-policy">Quyền riêng tư</a>
           </div>
         </div>
       </footer>
