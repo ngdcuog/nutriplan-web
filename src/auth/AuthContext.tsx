@@ -10,6 +10,7 @@ interface AuthContextValue {
   loginWithGoogle: (idToken: string) => Promise<AuthUser>;
   register: (email: string, password: string, fullName: string) => Promise<AuthMessageResponse>;
   logout: () => Promise<void>;
+  deleteAccount: (request: { currentPassword?: string; confirmationText: string }) => Promise<AuthMessageResponse>;
   refreshMe: () => Promise<AuthUser | null>;
 }
 
@@ -60,6 +61,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logout: async () => {
       await apiClient.logout();
       setUser(null);
+    },
+    deleteAccount: async (request) => {
+      const response = await apiClient.deleteMyAccount(request);
+      setUser(null);
+      return response;
     },
     refreshMe
   }), [user, loading]);

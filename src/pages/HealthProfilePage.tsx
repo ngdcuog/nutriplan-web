@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, CheckCircle, Loader2, Save, ShieldAlert } from 'lucide-react';
+import { Check, CheckCircle, Loader2, Save, ShieldAlert, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -134,12 +135,16 @@ const getBmiInfo = (bmi: number) => {
 };
 
 export const HealthProfilePage: React.FC = () => {
-  const { refreshMe } = useAuth();
+  const { deleteAccount, refreshMe } = useAuth();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<EditableProfile>(defaultProfile);
   const [serverProfile, setServerProfile] = useState<UserProfile | null>(null);
   const [nutritionTarget, setNutritionTarget] = useState<NutritionTarget | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -251,6 +256,28 @@ export const HealthProfilePage: React.FC = () => {
       setError(err instanceof Error ? err.message : 'Không thể lưu hồ sơ sức khỏe.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setError(null);
+
+    if (deleteConfirmation.trim() !== 'DELETE') {
+      setError('Vui lòng gõ DELETE để xác nhận xóa tài khoản.');
+      return;
+    }
+
+    setDeletingAccount(true);
+    try {
+      await deleteAccount({
+        currentPassword: deletePassword.trim() || undefined,
+        confirmationText: deleteConfirmation.trim()
+      });
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể xóa tài khoản. Vui lòng thử lại.');
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -667,6 +694,71 @@ export const HealthProfilePage: React.FC = () => {
           </Card>
         </div>
       </div>
+
+      <Card
+        variant="default"
+        style={{
+          padding: 24,
+          borderColor: '#fecaca',
+          background: '#fffafa',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 16
+        }}
+      >
+        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+          <div
+            style={{
+              width: 42,
+              height: 42,
+              borderRadius: 8,
+              background: '#fee2e2',
+              color: '#b91c1c',
+              display: 'grid',
+              placeItems: 'center',
+              flexShrink: 0
+            }}
+          >
+            <Trash2 size={20} />
+          </div>
+          <div>
+            <h3 className="profile-section-title" style={{ color: '#991b1b' }}>Xóa tài khoản</h3>
+            <p className="profile-section-desc" style={{ marginBottom: 0 }}>
+              Thao tác này sẽ xóa tài khoản NutriPlan và dữ liệu liên quan như hồ sơ sức khỏe, thực đơn, danh sách đi chợ và lịch sử AI Coach. Hành động này không thể hoàn tác.
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+          <Input
+            label="Mật khẩu hiện tại nếu đăng nhập bằng email"
+            type="password"
+            value={deletePassword}
+            onChange={event => setDeletePassword(event.target.value)}
+            placeholder="Bỏ trống nếu tài khoản Google"
+          />
+          <Input
+            label="Gõ DELETE để xác nhận"
+            type="text"
+            value={deleteConfirmation}
+            onChange={event => setDeleteConfirmation(event.target.value)}
+            placeholder="DELETE"
+          />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button
+            type="button"
+            variant="subtle"
+            disabled={deletingAccount}
+            onClick={handleDeleteAccount}
+            style={{ color: '#b91c1c', display: 'inline-flex', alignItems: 'center', gap: 8 }}
+          >
+            {deletingAccount ? <Loader2 size={16} className="spin" /> : <Trash2 size={16} />}
+            {deletingAccount ? 'Đang xóa tài khoản...' : 'Xóa tài khoản vĩnh viễn'}
+          </Button>
+        </div>
+      </Card>
     </div>
   );
 };

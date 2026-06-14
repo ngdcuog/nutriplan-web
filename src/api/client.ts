@@ -793,6 +793,15 @@ export const apiClient = {
     });
   },
 
+  async deleteMyAccount(request: { currentPassword?: string; confirmationText: string }): Promise<AuthMessageResponse> {
+    const response = await this.request<AuthMessageResponse>('/account/me', {
+      method: 'DELETE',
+      body: JSON.stringify(request)
+    });
+    tokenStore.clear();
+    return response;
+  },
+
   async logout(): Promise<void> {
     const refreshToken = tokenStore.getRefreshToken();
     if (refreshToken) {

@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Database, HeartPulse, LockKeyhole, Mail, ShieldCheck, Trash2 } from 'lucide-react';
 
-const supportEmail = 'support@nutriplan.vn';
+const supportEmail = 'duongcuong2107@gmail.com';
 const lastUpdated = '14/06/2026';
 
 const collectedDataGroups = [
@@ -158,7 +158,7 @@ export const PrivacyPolicyPage: React.FC = () => {
               Bạn có toàn quyền quản lý dữ liệu của mình. Bất cứ lúc nào, bạn có thể yêu cầu xóa tài khoản và dữ liệu liên quan bằng một trong các cách sau:
             </p>
             <ul className="privacy-list">
-              <li>Sử dụng tính năng xóa tài khoản trong phần Cài đặt hoặc Hồ sơ của ứng dụng khi tính năng này khả dụng.</li>
+              <li>Sử dụng tính năng xóa tài khoản trong phần Hồ sơ hoặc Bảo mật tài khoản của ứng dụng.</li>
               <li>Gửi email yêu cầu xóa dữ liệu đến <a href={`mailto:${supportEmail}`}>{supportEmail}</a> bằng địa chỉ email đã đăng ký tài khoản NutriPlan.</li>
             </ul>
             <p>
