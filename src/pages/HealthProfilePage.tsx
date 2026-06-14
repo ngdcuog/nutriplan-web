@@ -5,7 +5,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
-import { apiClient } from '../api/client';
+import { ApiClientError, apiClient } from '../api/client';
 import { NutritionTarget, UpsertProfileRequest, UserProfile } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { activityLevelLabels, goalLabels } from '../utils/labels';
@@ -134,6 +134,26 @@ const getBmiInfo = (bmi: number) => {
   return { text: 'Béo phì', color: '#b91c1c' };
 };
 
+const deleteAccountErrorMessage = (error: unknown) => {
+  if (error instanceof ApiClientError) {
+    if (error.code === 'invalid_confirmation') {
+      return 'Vui lòng gõ DELETE để xác nhận xóa tài khoản.';
+    }
+
+    if (error.code === 'password_required') {
+      return 'Vui lòng nhập mật khẩu hiện tại để xóa tài khoản email.';
+    }
+
+    if (error.code === 'invalid_password') {
+      return 'Mật khẩu hiện tại không đúng. Vui lòng kiểm tra lại.';
+    }
+
+    return error.message;
+  }
+
+  return 'Không thể xóa tài khoản. Vui lòng thử lại.';
+};
+
 export const HealthProfilePage: React.FC = () => {
   const { deleteAccount, refreshMe } = useAuth();
   const navigate = useNavigate();
@@ -145,6 +165,7 @@ export const HealthProfilePage: React.FC = () => {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -260,10 +281,10 @@ export const HealthProfilePage: React.FC = () => {
   };
 
   const handleDeleteAccount = async () => {
-    setError(null);
+    setDeleteAccountError(null);
 
     if (deleteConfirmation.trim() !== 'DELETE') {
-      setError('Vui lòng gõ DELETE để xác nhận xóa tài khoản.');
+      setDeleteAccountError('Vui lòng gõ DELETE để xác nhận xóa tài khoản.');
       return;
     }
 
@@ -275,7 +296,7 @@ export const HealthProfilePage: React.FC = () => {
       });
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể xóa tài khoản. Vui lòng thử lại.');
+      setDeleteAccountError(deleteAccountErrorMessage(err));
     } finally {
       setDeletingAccount(false);
     }
@@ -734,17 +755,29 @@ export const HealthProfilePage: React.FC = () => {
             label="Mật khẩu hiện tại nếu đăng nhập bằng email"
             type="password"
             value={deletePassword}
-            onChange={event => setDeletePassword(event.target.value)}
+            onChange={event => {
+              setDeletePassword(event.target.value);
+              setDeleteAccountError(null);
+            }}
             placeholder="Bỏ trống nếu tài khoản Google"
           />
           <Input
             label="Gõ DELETE để xác nhận"
             type="text"
             value={deleteConfirmation}
-            onChange={event => setDeleteConfirmation(event.target.value)}
+            onChange={event => {
+              setDeleteConfirmation(event.target.value);
+              setDeleteAccountError(null);
+            }}
             placeholder="DELETE"
           />
         </div>
+
+        {deleteAccountError && (
+          <div className="np-inline-notice np-inline-notice--danger" style={{ padding: 12, fontSize: 13.5 }}>
+            {deleteAccountError}
+          </div>
+        )}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Button
