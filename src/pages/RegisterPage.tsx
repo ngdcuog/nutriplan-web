@@ -6,6 +6,70 @@ import { AuthMessage } from '../components/auth/AuthMessage';
 import { AuthMailIcon } from '../components/auth/AuthLayout';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { ApiClientError } from '../api/client';
+
+const PASSWORD_POLICY_MESSAGE = 'Mật khẩu cần tối thiểu 8 ký tự, có ít nhất 1 chữ thường và 1 chữ số.';
+
+const validatePassword = (value: string) => {
+  if (value.length < 8 || !/[a-z]/.test(value) || !/\d/.test(value)) {
+    return PASSWORD_POLICY_MESSAGE;
+  }
+
+  return null;
+};
+
+const translateIdentityError = (message: string) => {
+  if (message.includes('Passwords must be at least') || message.includes('minimum length')) {
+    return 'Mật khẩu cần tối thiểu 8 ký tự.';
+  }
+
+  if (message.includes('Passwords must have at least one digit')) {
+    return 'Mật khẩu cần có ít nhất 1 chữ số.';
+  }
+
+  if (message.includes('Passwords must have at least one lowercase')) {
+    return 'Mật khẩu cần có ít nhất 1 chữ thường.';
+  }
+
+  if (message.includes('Email is already registered')) {
+    return 'Email này đã được đăng ký.';
+  }
+
+  if (message.includes('Failed to fetch')) {
+    return 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng hoặc thử lại sau.';
+  }
+
+  return message;
+};
+
+const getRegisterErrorMessage = (error: unknown) => {
+  if (error instanceof ApiClientError) {
+    const details = Object.values(error.errors ?? {})
+      .flat()
+      .map(translateIdentityError)
+      .filter(Boolean);
+
+    if (details.length > 0) {
+      return Array.from(new Set(details)).join(' ');
+    }
+
+    if (error.code === 'email_already_registered') {
+      return 'Email này đã được đăng ký.';
+    }
+
+    if (error.code === 'validation_failed') {
+      return 'Thông tin đăng ký chưa hợp lệ. Vui lòng kiểm tra lại email, họ tên và mật khẩu.';
+    }
+
+    return translateIdentityError(error.message);
+  }
+
+  if (error instanceof Error) {
+    return translateIdentityError(error.message);
+  }
+
+  return 'Đăng ký thất bại. Vui lòng thử lại sau.';
+};
 
 export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
@@ -31,8 +95,9 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMsg('Mật khẩu phải có độ dài tối thiểu 6 ký tự.');
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      setErrorMsg(passwordError);
       return;
     }
 
@@ -48,7 +113,7 @@ export const RegisterPage: React.FC = () => {
       setIsSuccess(true);
     } catch (err: any) {
       console.error('Registration error:', err);
-      setErrorMsg(err?.message || 'Đăng ký thất bại. Email có thể đã tồn tại trên hệ thống.');
+      setErrorMsg(getRegisterErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -144,7 +209,7 @@ export const RegisterPage: React.FC = () => {
               className="np-input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Tối thiểu 6 ký tự"
+              placeholder="Tối thiểu 8 ký tự"
               disabled={loading}
             />
           </div>

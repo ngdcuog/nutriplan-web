@@ -5,7 +5,7 @@ import { AuthLayout } from '../components/auth/AuthLayout';
 import { AuthMessage } from '../components/auth/AuthMessage';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { apiClient, GOOGLE_CLIENT_ID } from '../api/client';
+import { ApiClientError, apiClient, GOOGLE_CLIENT_ID } from '../api/client';
 import { ShieldAlert } from 'lucide-react';
 
 type GoogleCredentialResponse = {
@@ -39,6 +39,38 @@ declare global {
 }
 
 const GOOGLE_IDENTITY_SCRIPT_ID = 'google-identity-services';
+
+const getLoginErrorMessage = (error: unknown) => {
+  if (error instanceof ApiClientError) {
+    if (error.code === 'email_not_verified') {
+      return 'Vui lòng xác minh email trước khi đăng nhập.';
+    }
+
+    if (error.code === 'invalid_credentials') {
+      return 'Email hoặc mật khẩu không đúng. Vui lòng kiểm tra lại.';
+    }
+
+    if (error.code === 'account_locked') {
+      return 'Tài khoản đang bị khóa tạm thời do đăng nhập sai nhiều lần. Vui lòng thử lại sau.';
+    }
+  }
+
+  const message = error instanceof Error ? error.message : '';
+
+  if (message.includes('Please verify your email')) {
+    return 'Vui lòng xác minh email trước khi đăng nhập.';
+  }
+
+  if (message.includes('Email or password is incorrect')) {
+    return 'Email hoặc mật khẩu không đúng. Vui lòng kiểm tra lại.';
+  }
+
+  if (message.includes('Failed to fetch')) {
+    return 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng hoặc thử lại sau.';
+  }
+
+  return message || 'Không thể đăng nhập. Vui lòng kiểm tra lại thông tin.';
+};
 
 const loadGoogleIdentityScript = () =>
   new Promise<void>((resolve, reject) => {
@@ -99,7 +131,7 @@ export const LoginPage: React.FC = () => {
       // Success will automatically update auth context and redirect via route guard
     } catch (err: any) {
       console.error('Login error:', err);
-      const errMsg = err?.message || 'Không thể đăng nhập. Vui lòng kiểm tra lại thông tin.';
+      const errMsg = getLoginErrorMessage(err);
       setErrorMsg(errMsg);
 
       // Check if error is due to unverified email
@@ -134,7 +166,7 @@ export const LoginPage: React.FC = () => {
       await loginWithGoogle(credential);
     } catch (err: any) {
       console.error('Google login error:', err);
-      setErrorMsg(err?.message || 'Đăng nhập Google thất bại. Vui lòng thử lại.');
+      setErrorMsg(getLoginErrorMessage(err) || 'Đăng nhập Google thất bại. Vui lòng thử lại.');
     } finally {
       setGoogleLoading(false);
     }
