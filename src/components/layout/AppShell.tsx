@@ -17,6 +17,7 @@ import {
 import { apiClient } from '../../api/client';
 import { EntitlementsResponse, HealthStatus } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -52,6 +53,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [entitlements, setEntitlements] = useState<EntitlementsResponse | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const { user, logout } = useAuth();
   const isAdmin = user?.roles?.includes('admin') ?? false;
 
@@ -116,6 +118,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         <span>{item.label}</span>
       </NavLink>
     );
+  };
+
+  const requestLogout = () => {
+    setLogoutConfirmOpen(true);
+  };
+
+  const confirmLogout = async () => {
+    setLogoutConfirmOpen(false);
+    setMobileMenuOpen(false);
+    await logout();
   };
 
   return (
@@ -198,7 +210,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <button 
               type="button" 
               className="np-shell-logout-btn" 
-              onClick={logout} 
+              onClick={requestLogout} 
               title="Đăng xuất"
               aria-label="Đăng xuất"
             >
@@ -277,7 +289,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 <button 
                   type="button" 
                   className="np-shell-logout-btn" 
-                  onClick={logout} 
+                  onClick={requestLogout} 
                   title="Đăng xuất"
                 >
                   <LogOut size={15} />
@@ -305,7 +317,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           );
         })}
       </nav>
+
+      <ConfirmDialog
+        open={logoutConfirmOpen}
+        title="Đăng xuất?"
+        message="Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng NutriPlan."
+        confirmLabel="Đăng xuất"
+        cancelLabel="Ở lại"
+        onConfirm={confirmLogout}
+        onCancel={() => setLogoutConfirmOpen(false)}
+      />
     </div>
   );
 };
-
