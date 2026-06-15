@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, ChefHat, Mail, ShieldCheck, Sparkles, Utensils } from 'lucide-react';
 import { Card } from '../ui/Card';
 
@@ -28,10 +29,10 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, subtitle, eyebrow
     <main className="auth-page auth-page--split">
       <section className="auth-brand-panel" aria-label="Giới thiệu NutriPlan">
         <div className="auth-brand-panel__top">
-          <div className="auth-brand-logo">
+          <Link to="/" className="auth-brand-logo" aria-label="Về trang chủ NutriPlan">
             <BrandMark />
             <span>NutriPlan</span>
-          </div>
+          </Link>
           <span className="auth-brand-pill">Meal plan cá nhân</span>
         </div>
 
